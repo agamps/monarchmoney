@@ -283,6 +283,12 @@ account's current balance) and `balance_history.csv` (Monarch's daily balance
 for each account; Monarch keeps about the last 1,000 days). Owed amounts on
 cards and loans are negative.
 
+For investment holdings, run `python pull/pull_holdings.py` (also read-only, not
+part of `pull_fresh.py`). It writes `holdings.csv`: one row per security per open
+investment account, with quantity, price, value, cost basis (0 or blank when the
+institution doesn't report it) and the account's balance at pull time. It prints
+each account's holdings total next to its balance.
+
 3. Create a review/push file, edit it, dry-run the push, then push for real.
 
 ```bash
