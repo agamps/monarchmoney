@@ -277,6 +277,12 @@ python pull/pull_rules.py
 python pull/pull_account_groups.py
 ```
 
+For balances, run `python pull/pull_balance_history.py` (not part of
+`pull_fresh.py`). It is read-only and writes `account_balances.csv` (each
+account's current balance) and `balance_history.csv` (Monarch's daily balance
+for each account; Monarch keeps about the last 1,000 days). Owed amounts on
+cards and loans are negative.
+
 3. Create a review/push file, edit it, dry-run the push, then push for real.
 
 ```bash
