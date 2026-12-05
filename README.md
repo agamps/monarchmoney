@@ -287,7 +287,13 @@ For investment holdings, run `python pull/pull_holdings.py` (also read-only, not
 part of `pull_fresh.py`). It writes `holdings.csv`: one row per security per open
 investment account, with quantity, price, value, cost basis (0 or blank when the
 institution doesn't report it) and the account's balance at pull time. It prints
-each account's holdings total next to its balance.
+each account's holdings total next to its balance. Each row also carries the
+security's price change since `--start-date` (default Dec 31 of last year):
+`Period Change $` per share and `Period Change %`.
+
+For the budget, run `python pull/pull_budgets.py` (read-only, not part of
+`pull_fresh.py`; `--year` defaults to this year). It writes `budgets.csv`: the
+planned amount per category per month, with Monarch's actual and rollover.
 
 3. Create a review/push file, edit it, dry-run the push, then push for real.
 
