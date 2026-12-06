@@ -267,7 +267,12 @@ This moves the current data folder to the next free numbered folder (for
 example `~/monarch-data/data` becomes `~/monarch-data/data3`), copies its `*.txt`
 filter/term files into a new empty `data`, logs in, and runs every pull script
 below. The config doesn't change, so `data` always holds the latest pull. Add
-`--dry-run` to preview. To refresh in place instead, run the pulls directly:
+`--dry-run` to preview.
+
+Transaction pages are merged by transaction ID, keeping the latest version if
+Monarch returns overlapping pages. Unreviewed exports reflect those merged records.
+
+To refresh in place instead, run the pulls directly:
 
 ```bash
 python pull/pull_transactions_persist_batches.py

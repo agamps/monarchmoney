@@ -129,6 +129,17 @@ def persist_outputs(
     write_csv(unreviewed_csv, unreviewed_transactions)
 
 
+def merge_transactions(existing: list[dict], incoming: list[dict]) -> list[dict]:
+    """Offset pages can overlap; keep one transaction per ID, using the latest version."""
+    by_id: dict[str, dict] = {}
+    for txn in [*existing, *incoming]:
+        txn_id = txn.get("id")
+        if txn_id is None or str(txn_id) == "":
+            raise ValueError("Monarch returned a transaction without an ID")
+        by_id[str(txn_id)] = txn
+    return list(by_id.values())
+
+
 async def main():
     args = parse_args()
     data_dir = args.data_dir
@@ -158,10 +169,8 @@ async def main():
             print("No more transactions returned.")
             break
 
-        all_transactions.extend(transactions)
-
-        batch_unreviewed = [t for t in transactions if t.get("needsReview")]
-        unreviewed_transactions.extend(batch_unreviewed)
+        all_transactions = merge_transactions(all_transactions, transactions)
+        unreviewed_transactions = [t for t in all_transactions if t.get("needsReview")]
 
         persist_outputs(
             all_json,
