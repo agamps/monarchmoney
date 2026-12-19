@@ -66,10 +66,10 @@ async def get_mm() -> MonarchMoney:
 
 
 async def fetch_unreviewed_with_reauth(
-    mm: MonarchMoney, limit: int, offset: int
+    mm: MonarchMoney, limit: int, offset: int, hidden: bool = False
 ) -> tuple[MonarchMoney, list[dict]]:
     try:
-        transactions = await get_unreviewed_batch(mm, limit, offset)
+        transactions = await get_unreviewed_batch(mm, limit, offset, hidden)
         return mm, transactions
     except TransportServerError as e:
         if "401" not in str(e):
@@ -77,11 +77,19 @@ async def fetch_unreviewed_with_reauth(
 
         print("Session expired. Re-running login and retrying batch...")
         mm = await get_monarch_client()
-        transactions = await get_unreviewed_batch(mm, limit, offset)
+        transactions = await get_unreviewed_batch(mm, limit, offset, hidden)
         return mm, transactions
 
 
-async def get_unreviewed_batch(mm: MonarchMoney, limit: int, offset: int) -> list[dict]:
+async def get_unreviewed_batch(
+    mm: MonarchMoney, limit: int, offset: int, hidden: bool = False
+) -> list[dict]:
+    """One page of rows that need review.
+
+    Monarch's default query leaves out hidden transactions, including every row of an
+    account set to hide its transactions from reports, so those never reached the review
+    queue. hidden=True asks for exactly those rows (hideFromReports = true).
+    """
     query = gql("""
     query GetUnreviewedTransactions($offset: Int, $limit: Int, $filters: TransactionFilterInput, $orderBy: TransactionOrdering) {
       allTransactions(filters: $filters) {
@@ -121,6 +129,7 @@ async def get_unreviewed_batch(mm: MonarchMoney, limit: int, offset: int) -> lis
         "orderBy": "date",
         "filters": {
             "needsReview": True,
+            **({"hideFromReports": True} if hidden else {}),
         },
     }
 
@@ -130,6 +139,24 @@ async def get_unreviewed_batch(mm: MonarchMoney, limit: int, offset: int) -> lis
         variables=variables,
     )
     return result.get("allTransactions", {}).get("results", [])
+
+
+async def fetch_hidden_unreviewed(mm: MonarchMoney) -> tuple[MonarchMoney, list[dict]]:
+    """Every hidden row that needs review, all pages."""
+    rows: list[dict] = []
+    offset = 0
+    while True:
+        mm, batch = await fetch_unreviewed_with_reauth(mm, BATCH_SIZE, offset, hidden=True)
+        rows.extend(batch)
+        if len(batch) < BATCH_SIZE:
+            return mm, rows
+        offset += BATCH_SIZE
+
+
+def add_hidden(unreviewed: list[dict], hidden: list[dict]) -> list[dict]:
+    """Visible rows first, then hidden ones, one row per transaction ID."""
+    seen = {str(t.get("id")) for t in unreviewed}
+    return unreviewed + [t for t in hidden if str(t.get("id")) not in seen]
 
 
 def flatten_transaction(txn: dict) -> dict:
@@ -271,6 +298,14 @@ async def main():
             break
 
         offset += BATCH_SIZE
+
+    # Hidden rows go to the unreviewed files only. all_transactions.csv stays the visible
+    # transactions, the same set the full pull writes.
+    mm, hidden = await fetch_hidden_unreviewed(mm)
+    unreviewed_transactions = add_hidden(unreviewed_transactions, hidden)
+    write_json(unreviewed_json, unreviewed_transactions)
+    write_csv(unreviewed_csv, unreviewed_transactions)
+    print(f"Hidden rows that need review: {len(hidden)} (in the unreviewed files only)")
 
     print("Done.")
     print(f"All transactions CSV: {all_transactions_csv.resolve()}")

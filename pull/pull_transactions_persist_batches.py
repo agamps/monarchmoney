@@ -1,4 +1,5 @@
 import asyncio
+import sys
 import argparse
 import csv
 import json
@@ -21,6 +22,10 @@ MAX_BATCH_RETRIES = 3
 RETRY_DELAY_SECONDS = 2
 
 configure_monarch_api()
+
+# get_unreviewed.py sits next to this script; it holds the hidden-row query.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from get_unreviewed import add_hidden, fetch_hidden_unreviewed  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -192,6 +197,14 @@ async def main():
             break
 
         offset += BATCH_SIZE
+
+    # The query above leaves out hidden transactions; add the hidden ones that need review
+    # to the unreviewed files (not to all_transactions).
+    mm, hidden = await fetch_hidden_unreviewed(mm)
+    unreviewed_transactions = add_hidden(unreviewed_transactions, hidden)
+    write_json(unreviewed_json, unreviewed_transactions)
+    write_csv(unreviewed_csv, unreviewed_transactions)
+    print(f"Hidden rows that need review: {len(hidden)} (in the unreviewed files only)")
 
     print("Done.")
     print(f"All transactions JSON: {all_json.resolve()}")
