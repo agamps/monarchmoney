@@ -172,6 +172,30 @@
       "console": "integratedTerminal"
     },
     {
+      "name": "Pull - Balance History",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/pull/pull_balance_history.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Pull - Holdings",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/pull/pull_holdings.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Pull - Budgets",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/pull/pull_budgets.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
       "name": "Pull - Unreviewed Only",
       "type": "debugpy",
       "request": "launch",
